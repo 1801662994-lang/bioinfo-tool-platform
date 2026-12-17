@@ -1,0 +1,77 @@
+/* 生物信息学工具资源管理平台 - 自定义样式 */
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+
+.navbar-brand {
+    font-weight: 600;
+    letter-spacing: .5px;
+}
+
+.hero {
+    background: linear-gradient(135deg, #0b5ed7 0%, #3d8bfd 55%, #6ea8fe 100%);
+    color: #fff;
+    border-radius: .75rem;
+    padding: 2.2rem 1.6rem;
+}
+
+.hero .form-control {
+    border: 0;
+    box-shadow: none;
+}
+
+.tool-card {
+    border: 1px solid #e6eaf0;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.tool-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 .6rem 1.4rem rgba(13, 60, 130, .12);
+}
+
+.tool-card .card-title a {
+    color: #0b3d91;
+    text-decoration: none;
+}
+
+.tool-card .card-title a:hover {
+    text-decoration: underline;
+}
+
+.category-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.category-link.active {
+    background-color: #0b5ed7;
+    border-color: #0b5ed7;
+    color: #fff;
+}
+
+.category-link.active .badge {
+    background-color: rgba(255, 255, 255, .25) !important;
+    color: #fff;
+}
+
+.footer-note {
+    border-top: 1px solid #e6eaf0;
+    margin-top: 2.5rem;
+}
+
+.meta-line {
+    color: #6c757d;
+    font-size: .82rem;
+}
+
+.auth-card {
+    max-width: 420px;
+    margin: 3rem auto;
+}
+
+.detail-desc {
+    line-height: 1.9;
+    white-space: pre-wrap;
+}

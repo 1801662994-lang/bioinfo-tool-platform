@@ -1,0 +1,5 @@
+# 配置模板：复制一份改名为 db.properties 后填写真实账号
+jdbc.driver=com.mysql.cj.jdbc.Driver
+jdbc.url=jdbc:mysql://localhost:3306/bioinfo_db?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+jdbc.username=你的数据库账号
+jdbc.password=你的数据库密码

@@ -88,10 +88,42 @@
 | 恢复演练报 `No database selected` | 备份缺 `--databases` | 备份脚本加 `--databases`，恢复不再需要指定库名 |
 | 8080、33060 监听在所有网卡 | Redis 式默认配置 | `server.xml` 加 `address="127.0.0.1"`，`my.cnf` 加 `bind-address` 与 `mysqlx=0` |
 
-## 七、尚未完成（需要你操作）
+## 七、HTTPS（自签证书已上线）
 
-1. **安全组放行 80/443**：目前公网只能 SSH，Web 需在安全组加入方向 80/443（443 待证书就绪）。
-2. **HTTPS**：需要域名。未备案可先用 IP + 80 验收，报告写“EIP 直连实验 + 备案中”。
-3. **域名解析**：备案后加 A 记录指向 47.118.27.133，证书用阿里云免费 DV，替换 `deploy/nginx-bioinfo.conf` 里的 443 段。
-4. **宝塔面板 8888 对公网开放**：这台机预装了 BT-Panel（`0.0.0.0:8888`），建议改成只允许你的 IP 或直接停掉，避免与 Nginx/MySQL 冲突及被扫描。
-5. **SSH 加固**：确认密钥登录稳定后，再关闭 `PasswordAuthentication`（先别急，防止锁死）。
+没有域名时公共 CA 无法给纯 IP 签发受信任证书，因此先落地**自签名证书 + 443 站点**，把 TLS 链路真正跑通：
+
+```
+openssl req -x509 -nodes -newkey rsa:2048 -days 825 \
+  -keyout /etc/pki/tls/private/bioinfo.key \
+  -out /etc/pki/tls/certs/bioinfo.crt \
+  -subj "/C=CN/ST=Jiangsu/L=Nanjing/O=BioTools Course Project/CN=47.118.27.133" \
+  -addext "subjectAltName=IP:47.118.27.133,DNS:localhost"
+```
+
+实测结果：
+
+```
+subject=... CN = 47.118.27.133
+X509v3 Subject Alternative Name: IP Address:47.118.27.133, DNS:localhost
+notBefore=Dec 17 11:08:45 2026 GMT   notAfter=Mar 21 11:08:45 2029 GMT
+
+443 监听：0.0.0.0:443 (nginx)
+握手：New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Verify return code: 18 (self signed certificate)   ← 预期，浏览器会提示不安全
+
+https://127.0.0.1/bioinfo/tools          -> 200 (HTTP/2)
+https://47.118.27.133/bioinfo/tools      -> 200 (0.12s)
+https://47.118.27.133/bioinfo/tool?id=1  -> 200
+https://47.118.27.133/                   -> 302 -> /bioinfo/tools
+```
+
+Nginx 侧同时启用 TLSv1.2/1.3、HTTP/2、只允许 HIGH 加密套件，80 与 443 并行（80 保留用于验收截图，避免自签警告影响演示）。
+
+**浏览器会显示"您的连接不是私密连接"**，点"高级 → 继续前往 47.118.27.133（不安全）"即可正常访问。报告里如实写"自签名证书完成 TLS 链路验证，生产环境应替换为 CA 签发证书"，这是标准做法。
+
+## 八、尚未完成（需要你操作）
+
+1. **域名 + 受信任证书**：有已备案域名后，用 `acme.sh --issue -d 你的域名 -w /usr/share/nginx/html` 或阿里云免费 DV 证书，替换 `/etc/pki/tls/certs/bioinfo.crt` 与 `.key`，浏览器即显示绿锁；届时可给 80 加 301 强制跳转。
+2. ~~**安全组放行 80/443**~~：已放行并实测公网可访问。
+3. **宝塔面板 8888 对公网开放**：这台机预装了 BT-Panel（`0.0.0.0:8888`），建议改成只允许你的 IP 或直接停掉，避免与 Nginx/MySQL 冲突及被扫描。
+4. **SSH 加固**：确认密钥登录稳定后，再关闭 `PasswordAuthentication`（先别急，防止锁死）。

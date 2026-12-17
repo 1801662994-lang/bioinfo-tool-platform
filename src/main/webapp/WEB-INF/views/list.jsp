@@ -16,7 +16,11 @@
     long totalTools = request.getAttribute("totalTools") == null ? 0 : (Long) request.getAttribute("totalTools");
     String ctxPath = request.getContextPath();
     String kwEncoded = (keyword == null || keyword.isEmpty()) ? "" : URLEncoder.encode(keyword, "UTF-8");
-    String currentUrl = request.getRequestURI() + (request.getQueryString() == null ? "" : "?" + request.getQueryString());
+    // 当前地址由 Servlet 在 forward 前算好；forward 之后 getRequestURI() 会变成内部 JSP 路径
+    String currentUrl = (String) request.getAttribute("currentUrl");
+    if (currentUrl == null || currentUrl.isEmpty()) {
+        currentUrl = ctxPath + "/tools";
+    }
 %>
 <%@ include file="common/header.jsp" %>
 <section class="hero mb-4">

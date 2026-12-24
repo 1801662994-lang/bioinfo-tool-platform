@@ -1,6 +1,6 @@
 # 阿里云 ECS 部署手册（BioTools 生物信息学工具资源管理平台）
 
-> 目标环境：Alibaba Cloud Linux 3.2104 LTS 64 位 / 2 核 2G / 弹性公网 EIP
+> 目标环境：Alibaba Cloud Linux 4.2104 LTS 64 位 / 2 核 2G / 弹性公网 EIP
 > 组件：JDK 17 + Tomcat 11 + MySQL 8 + Nginx（HTTPS 反向代理）
 > 公网只开放 22 / 80 / 443，8080 与 3306 一律不对公网开放。
 
@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | VPC | 10.0.0.0/16 | 新建专有网络 |
 | 交换机 | 10.0.1.0/24 | 与 ECS 同可用区 |
-| ECS | ecs.t6-c1m2.small（1核2G）或 2核2G | Alibaba Cloud Linux 3.2104 LTS |
+| ECS | ecs.t6-c1m2.small（1核2G）或 2核2G | Alibaba Cloud Linux 4.2104 LTS |
 | 弹性公网 IP | 按使用流量计费 | 绑定到 ECS |
 | 安全组 | 见下表 | 最小权限 |
 

@@ -168,3 +168,54 @@ Nginx 侧同时启用 TLSv1.2/1.3、HTTP/2、只允许 HIGH 加密套件，80 �
 - 备份异地存放（OSS）：需账号级 AccessKey，见报告 8.4
 - 域名 + 受信任证书：需已备案域名，替换 `/etc/pki/tls/certs/bioinfo.crt` 后即绿锁
 
+
+---
+
+## 十、第三次部署：实例再次被释放后重建（2026-12-24 18:36–18:41）
+
+第九节所述的 118.178.184.19 实例（按量付费）在交作业期间再次被系统释放，ECS 控制台实例列表清空，公网 IP 随之回收，ping 与 22/80/443 全部超时。用户重新购买实例 **121.41.190.211**，复用既有产物与脚本完成第三次重建，**未改动任何应用代码**，全程约 5 分钟。
+
+### 10.1 时间线
+
+| 时间 | 动作 | 结果 |
+| --- | --- | --- |
+| 18:36 | 预检：Alinux 4、2 核 2 GiB、40 GiB、SELinux Disabled、firewalld inactive、无 java/mysql/nginx | 环境干净 |
+| 18:37 | `dnf install java-17-openjdk-headless mysql-server nginx` | Dragonwell 17.0.21.2 / MySQL 8.0.46 / Nginx 1.30.7，与上次版本完全一致 |
+| 18:38:01 | `20-newhost-db.sh` | 导入 67/9/3；root 32 位随机口令；应用账号仅四权限；端口改 3307 且只绑 127.0.0.1 |
+| 18:38:13 | `21-newhost-tomcat.sh` | Tomcat 11.0.30，8080 只绑 127.0.0.1 |
+| 18:38:30 | 手工投放 `bioinfo.war` | 第 4 次探测返回 200 |
+| 18:39:05 | `22-newhost-nginx.sh` | 自签证书 SAN=121.41.190.211（至 2029-12-23），80/443 双栈反代 |
+| 18:39:34 | `24-newhost-ops.sh` | 备份脚本 + cron 03:10、logrotate 14 天、Tomcat 默认应用裁剪为 ROOT + bioinfo |
+| 18:40:02 | `26-newhost-restore-drill.sh` | 删库重建，26 秒完成，67/9/3 与基线一致 |
+| 18:41 | SSH 加固 + 公网验收 | `PermitRootLogin no`、`PasswordAuthentication no`；HTTP/HTTPS 均 200 |
+
+### 10.2 本次新遇到的问题
+
+**① Windows 上传的脚本带 CRLF，bash 直接跑不起来。**
+现象：`/tmp/rebuild/20-newhost-db.sh: line 3: set: -: invalid option` 并伴随 `syntax error: unexpected end of file`。
+原因：脚本在 Windows 侧以 CRLF 保存，scp 原样传上去，`set -u` 变成 `set -u\r`。
+处置：执行前统一 `sed -i 's/\r$//' /tmp/rebuild/*.sh`。凡从 Windows 传 shell 脚本到 Linux，这一步不能省。
+
+**② `systemctl start nginx` 对已在运行的 nginx 不重载配置。**
+现象：`22-newhost-nginx.sh` 第 6 步自检显示 443 端口无监听、`/bioinfo/tools` 返回 404、`nginx -t` 却通过。
+原因：安装时已 `enable --now` 启动过 nginx，脚本里的 `start` 是空操作，新写的 `conf.d/bioinfo.conf` 从未被加载，80 端口仍由 `nginx.conf` 内置默认 server 提供服务。
+处置：删掉 `nginx.conf` 内嵌的默认 server 块（`listen 80;` + `server_name _;`，按花括号配对删除），改 `systemctl restart nginx`，443 立即监听，双端均 200。
+
+### 10.3 验收结果（121.41.190.211）
+
+```
+http  /bioinfo/tools        -> 200
+https /bioinfo/tools        -> 200
+       /bioinfo/tool?id=1   -> 200（含 BWA）
+http  /                     -> 302 -> /bioinfo/tools
+外部端口探测：3389 关闭、8080 关闭、3307 关闭、8005 关闭
+sshd -T：permitrootlogin no / passwordauthentication no
+恢复演练：18:40:02–18:40:28，tools=67 cats=9 users=3，id=1 仍为 BWA
+备份产物：/var/backups/bioinfo/bioinfo_db_2026-12-24_1840.sql.gz 6.6 KB，含 1 条建库、4 条 INSERT
+```
+
+### 10.4 遗留
+
+- 备份仍未异地存放（OSS 待 AccessKey，见 8.4 方案）
+- HTTPS 仍是自签证书，绿锁依赖已备案域名
+- 计费方式需确认为包年包月：按量付费实例已连续两次因余额/周期被释放，且包年包月满 3 个月才能申请 ICP 备案服务号

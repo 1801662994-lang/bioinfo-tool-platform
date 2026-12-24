@@ -2,7 +2,7 @@
 # 22 新主机 Nginx 反代 + 自签 HTTPS（SAN 含新公网 IP）
 set -u
 log(){ echo "[$(date '+%F %T')] $*"; }
-IP=118.178.184.19
+IP=121.41.190.211
 
 log "1/6 生成自签证书（SAN: ${IP}）"
 mkdir -p /etc/pki/tls/certs /etc/pki/tls/private

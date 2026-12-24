@@ -12,6 +12,7 @@
 | 用户体系 | 注册 / 登录 / 退出，密码 PBKDF2 加盐哈希存储 |
 | 工具收藏 | 登录后可收藏 / 取消收藏，查看「我的收藏」 |
 | 管理后台 | 管理员新增、编辑、删除工具资源，维护分类 |
+| 一键部署到本地 | 详情页为任意工具生成 Conda / Docker / 源码三种安装方案，可复制命令或下载部署包 |
 
 ## 二、技术栈
 
@@ -37,12 +38,31 @@ bioinfo-tool-platform/
 │   └── css/             # Bootstrap 与自定义样式
 ├── db/              # 建表脚本、工具种子数据、初始账号
 ├── deploy/          # Nginx、备份、日志轮转、上云步骤说明
+│   └── local/       # 本地一键部署脚本与说明
 ├── docs/            # 项目报告骨架
 ├── build.ps1        # 编译 / 打包
 └── deploy-local.ps1 # 本地一键部署到 Tomcat
 ```
 
 ## 四、本地运行
+
+### 一键部署（推荐）
+
+装好 JDK 17 + Tomcat 10/11 + MySQL 8 之后，一条命令跑完全流程：
+
+```powershell
+.\deploy\local\oneclick-deploy.ps1
+```
+
+也可以双击 `deploy\local\oneclick-deploy.bat`。脚本自动完成：环境自检 → 建库导数据 → 生成 JDBC 配置 → 编译 → 部署 → 启动 → 健康检查 → 打开浏览器，本机实测约 6 秒。参数与排错说明见 [`deploy/local/README.md`](deploy/local/README.md)。
+
+想清空数据回到初始 67 条：
+
+```powershell
+.\deploy\local\oneclick-deploy.ps1 -ResetData
+```
+
+### 分步手动（了解每一步在做什么时看）
 
 1. 初始化数据库（MySQL 已启动）：
 

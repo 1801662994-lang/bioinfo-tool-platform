@@ -75,3 +75,18 @@ body {
     line-height: 1.9;
     white-space: pre-wrap;
 }
+/* ===== 一键部署弹窗 ===== */
+.deploy-cmd {
+    background: #1f2430;
+    color: #e8e8e8;
+    border: 0;
+    border-radius: .5rem;
+    padding: .75rem 1rem;
+    font-size: .8125rem;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin-bottom: .5rem;
+}
+.deploy-cmd code { color: #9fe6a6; }
+.modal-body code { font-size: .85em; }

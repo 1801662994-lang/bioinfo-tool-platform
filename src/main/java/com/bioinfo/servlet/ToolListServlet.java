@@ -32,8 +32,9 @@ public class ToolListServlet extends HttpServlet {
         int categoryId = parseInt(request.getParameter("cat"), 0);
         String keyword = trim(request.getParameter("q"));
         int pageNo = Math.max(1, parseInt(request.getParameter("page"), 1));
+        String sort = normalizeSort(request.getParameter("sort"));
 
-        Page<Tool> page = toolDao.search(categoryId, keyword, pageNo, PAGE_SIZE);
+        Page<Tool> page = toolDao.search(categoryId, keyword, pageNo, PAGE_SIZE, sort);
         User user = SessionUtil.currentUser(request);
         Set<Integer> favoriteIds = user == null
                 ? Collections.<Integer>emptySet()
@@ -43,6 +44,7 @@ public class ToolListServlet extends HttpServlet {
         request.setAttribute("categories", categoryDao.findAllWithCount());
         request.setAttribute("currentCat", categoryId);
         request.setAttribute("keyword", keyword);
+        request.setAttribute("sort", sort);
         request.setAttribute("favoriteIds", favoriteIds);
         request.setAttribute("totalTools", toolDao.countAll());
         // 必须在 forward 之前取：forward 之后 getRequestURI() 会变成内部 JSP 路径，
@@ -51,8 +53,18 @@ public class ToolListServlet extends HttpServlet {
         request.getRequestDispatcher("/WEB-INF/views/list.jsp").forward(request, response);
     }
 
-    static int parseInt(String text, int fallback) {
-        if (text == null || text.isBlank()) {
+    /** 排序参数白名单，非法值一律回落到「最新」 */
+    static String normalizeSort(String raw) {
+        if (raw != null) {
+            String s = raw.trim();
+            if (ToolDao.SORT_VIEW.equals(s) || ToolDao.SORT_FAVORITE.equals(s) || ToolDao.SORT_DEPLOY.equals(s)) {
+                return s;
+            }
+        }
+        return ToolDao.SORT_NEW;
+    }
+
+    static int parseInt(String text, int fallback) {        if (text == null || text.isBlank()) {
             return fallback;
         }
         try {

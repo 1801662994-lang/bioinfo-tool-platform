@@ -33,7 +33,11 @@
                             协议：<%= Html.esc(tool.getLicense().isEmpty() ? "未标注" : tool.getLicense()) %>
                         </div>
                     </div>
-                    <span class="badge bg-primary-subtle text-primary border">浏览 <%= tool.getViewCount() %></span>
+                    <div class="text-end">
+                        <span class="badge bg-primary-subtle text-primary border d-block mb-1">浏览 <%= tool.getViewCount() %></span>
+                        <span class="badge bg-warning-subtle text-warning-emphasis border d-block mb-1">收藏 <%= tool.getFavoriteCount() %></span>
+                        <span class="badge bg-success-subtle text-success-emphasis border d-block">部署 <%= tool.getDeployCount() %></span>
+                    </div>
                 </div>
 
                 <p class="detail-desc"><%= Html.esc(tool.getDescription()) %></p>

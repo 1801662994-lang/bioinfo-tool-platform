@@ -33,6 +33,7 @@ public class DeployServlet extends HttpServlet {
         }
 
         byte[] zip = DeployKit.buildZip(tool);
+        toolDao.increaseDeploy(tool.getId());
         String fileName = DeployKit.packageName(tool) + "-deploy.zip";
 
         response.setContentType("application/zip");

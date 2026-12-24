@@ -16,6 +16,19 @@
     long totalTools = request.getAttribute("totalTools") == null ? 0 : (Long) request.getAttribute("totalTools");
     String ctxPath = request.getContextPath();
     String kwEncoded = (keyword == null || keyword.isEmpty()) ? "" : URLEncoder.encode(keyword, "UTF-8");
+    String sort = (String) request.getAttribute("sort");
+    if (sort == null || sort.isEmpty()) {
+        sort = "new";
+    }
+    // 除 page 之外的公共查询串，统一以 & 开头，供排序与分页复用
+    String qsCommon = "";
+    if (currentCat != null && currentCat > 0) {
+        qsCommon += "&amp;cat=" + currentCat;
+    }
+    if (!kwEncoded.isEmpty()) {
+        qsCommon += "&amp;q=" + kwEncoded;
+    }
+    String qsSort = "new".equals(sort) ? "" : "&amp;sort=" + sort;
     // 当前地址由 Servlet 在 forward 前算好；forward 之后 getRequestURI() 会变成内部 JSP 路径
     String currentUrl = (String) request.getAttribute("currentUrl");
     if (currentUrl == null || currentUrl.isEmpty()) {
@@ -33,6 +46,9 @@
         </div>
         <% if (currentCat != null && currentCat > 0) { %>
         <input type="hidden" name="cat" value="<%= currentCat %>">
+        <% } %>
+        <% if (!"new".equals(sort)) { %>
+        <input type="hidden" name="sort" value="<%= Html.esc(sort) %>">
         <% } %>
         <div class="col-md-4">
             <button class="btn btn-light btn-lg w-100 text-primary fw-semibold" type="submit">搜索工具</button>
@@ -62,13 +78,26 @@
     </aside>
 
     <section class="col-lg-9">
-        <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
             <div class="text-muted small">
                 共 <strong><%= pageData.getTotal() %></strong> 条结果，
                 当前第 <%= pageData.getPageNo() %> / <%= pageData.getTotalPages() %> 页
                 <%= keyword == null || keyword.isEmpty() ? "" : "，关键词：" + Html.esc(keyword) %>
             </div>
-            <a class="btn btn-sm btn-outline-secondary" href="<%= ctxPath %>/tools">重置筛选</a>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="text-muted small">排序</span>
+                <div class="btn-group btn-group-sm" role="group" aria-label="排序方式">
+                    <a class="btn btn-outline-secondary <%= "new".equals(sort) ? "active" : "" %>"
+                       href="<%= ctxPath %>/tools?sort=new<%= qsCommon %>">最新</a>
+                    <a class="btn btn-outline-secondary <%= "view".equals(sort) ? "active" : "" %>"
+                       href="<%= ctxPath %>/tools?sort=view<%= qsCommon %>">最多浏览</a>
+                    <a class="btn btn-outline-secondary <%= "favorite".equals(sort) ? "active" : "" %>"
+                       href="<%= ctxPath %>/tools?sort=favorite<%= qsCommon %>">最多收藏</a>
+                    <a class="btn btn-outline-secondary <%= "deploy".equals(sort) ? "active" : "" %>"
+                       href="<%= ctxPath %>/tools?sort=deploy<%= qsCommon %>">最多部署</a>
+                </div>
+                <a class="btn btn-sm btn-outline-secondary" href="<%= ctxPath %>/tools">重置筛选</a>
+            </div>
         </div>
 
 <% if (pageData.getList().isEmpty()) { %>
@@ -91,7 +120,11 @@
                         <div class="meta-line mb-2">
                             语言：<%= Html.esc(tool.getLanguage().isEmpty() ? "未标注" : tool.getLanguage()) %>
                             · 协议：<%= Html.esc(tool.getLicense().isEmpty() ? "未标注" : tool.getLicense()) %>
-                            · 浏览 <%= tool.getViewCount() %>
+                        </div>
+                        <div class="d-flex gap-1 flex-wrap mb-2">
+                            <span class="badge bg-light text-dark border">浏览 <%= tool.getViewCount() %></span>
+                            <span class="badge bg-light text-dark border">收藏 <%= tool.getFavoriteCount() %></span>
+                            <span class="badge bg-light text-dark border">部署 <%= tool.getDeployCount() %></span>
                         </div>
                         <div class="d-flex gap-2">
                             <a class="btn btn-sm btn-outline-primary"
@@ -117,18 +150,18 @@
         <nav class="mt-4">
             <ul class="pagination justify-content-center">
                 <li class="page-item <%= pageData.isHasPrev() ? "" : "disabled" %>">
-                    <a class="page-link" href="<%= ctxPath %>/tools?page=<%= pageData.getPrevPage() %><%= currentCat != null && currentCat > 0 ? "&amp;cat=" + currentCat : "" %><%= kwEncoded.isEmpty() ? "" : "&amp;q=" + kwEncoded %>">上一页</a>
+                    <a class="page-link" href="<%= ctxPath %>/tools?page=<%= pageData.getPrevPage() %><%= qsCommon %><%= qsSort %>">上一页</a>
                 </li>
 <% int startPage = Math.max(1, pageData.getPageNo() - 2);
    int endPage = Math.min(pageData.getTotalPages(), startPage + 4);
    startPage = Math.max(1, endPage - 4);
    for (int i = startPage; i <= endPage; i++) { %>
                 <li class="page-item <%= i == pageData.getPageNo() ? "active" : "" %>">
-                    <a class="page-link" href="<%= ctxPath %>/tools?page=<%= i %><%= currentCat != null && currentCat > 0 ? "&amp;cat=" + currentCat : "" %><%= kwEncoded.isEmpty() ? "" : "&amp;q=" + kwEncoded %>"><%= i %></a>
+                    <a class="page-link" href="<%= ctxPath %>/tools?page=<%= i %><%= qsCommon %><%= qsSort %>"><%= i %></a>
                 </li>
 <% } %>
                 <li class="page-item <%= pageData.isHasNext() ? "" : "disabled" %>">
-                    <a class="page-link" href="<%= ctxPath %>/tools?page=<%= pageData.getNextPage() %><%= currentCat != null && currentCat > 0 ? "&amp;cat=" + currentCat : "" %><%= kwEncoded.isEmpty() ? "" : "&amp;q=" + kwEncoded %>">下一页</a>
+                    <a class="page-link" href="<%= ctxPath %>/tools?page=<%= pageData.getNextPage() %><%= qsCommon %><%= qsSort %>">下一页</a>
                 </li>
             </ul>
         </nav>

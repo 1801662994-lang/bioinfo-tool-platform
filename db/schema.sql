@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS bio_tool (
   language    VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '开发语言',
   license     VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '开源协议',
   view_count  INT          NOT NULL DEFAULT 0  COMMENT '浏览次数',
+  deploy_count INT         NOT NULL DEFAULT 0  COMMENT '部署包下载次数',
   create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   update_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   KEY idx_tool_name (name),

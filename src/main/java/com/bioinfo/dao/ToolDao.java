@@ -18,12 +18,26 @@ public class ToolDao {
 
     private static final String BASE_SELECT =
             "select t.id, t.category_id, c.name as category_name, t.name, t.description, t.homepage, "
-            + "t.language, t.license, t.view_count, "
+            + "t.language, t.license, t.view_count, t.deploy_count, "
+            + "ifnull(f.fav_cnt, 0) as favorite_count, "
             + "date_format(t.create_time, '%Y-%m-%d %H:%i') as create_time "
-            + "from bio_tool t join bio_category c on c.id = t.category_id ";
+            + "from bio_tool t join bio_category c on c.id = t.category_id "
+            + "left join (select tool_id, count(*) as fav_cnt from user_favorite group by tool_id) f "
+            + "on f.tool_id = t.id ";
+
+    /** 排序白名单：只允许这几个值，避免把用户输入拼进 order by */
+    public static final String SORT_NEW = "new";
+    public static final String SORT_VIEW = "view";
+    public static final String SORT_FAVORITE = "favorite";
+    public static final String SORT_DEPLOY = "deploy";
 
     /** 分页 + 分类过滤 + 关键词检索。categoryId <= 0 表示全部分类。 */
     public Page<Tool> search(int categoryId, String keyword, int pageNo, int pageSize) {
+        return search(categoryId, keyword, pageNo, pageSize, SORT_NEW);
+    }
+
+    /** 分页 + 分类过滤 + 关键词检索 + 排序。sort 取值见 SORT_* 常量，非法值回落到最新。 */
+    public Page<Tool> search(int categoryId, String keyword, int pageNo, int pageSize, String sort) {
         StringBuilder where = new StringBuilder(" where 1 = 1");
         List<Object> params = new ArrayList<>();
         if (categoryId > 0) {
@@ -52,7 +66,7 @@ public class ToolDao {
         }
 
         List<Tool> list = new ArrayList<>();
-        String listSql = BASE_SELECT + where + " order by t.id limit ?, ?";
+        String listSql = BASE_SELECT + where + orderBy(sort) + " limit ?, ?";
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(listSql)) {
             int index = bind(ps, params);
@@ -158,6 +172,32 @@ public class ToolDao {
         }
     }
 
+    /** 下载部署包时累加，失败不影响下载本身。 */
+    public void increaseDeploy(int id) {
+        String sql = "update bio_tool set deploy_count = deploy_count + 1 where id = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            // 部署量统计失败不影响主流程
+        }
+    }
+
+    /** order by 片段：固定字符串常量，不接受用户输入拼接 */
+    private String orderBy(String sort) {
+        if (SORT_FAVORITE.equals(sort)) {
+            return " order by favorite_count desc, t.view_count desc, t.id ";
+        }
+        if (SORT_DEPLOY.equals(sort)) {
+            return " order by t.deploy_count desc, t.view_count desc, t.id ";
+        }
+        if (SORT_VIEW.equals(sort)) {
+            return " order by t.view_count desc, t.id ";
+        }
+        return " order by t.id ";
+    }
+
     public boolean existsByName(String name, int excludeId) {
         String sql = "select count(*) from bio_tool where name = ? and id <> ?";
         try (Connection conn = DBUtil.getConnection();
@@ -206,6 +246,8 @@ public class ToolDao {
         t.setLanguage(rs.getString("language"));
         t.setLicense(rs.getString("license"));
         t.setViewCount(rs.getInt("view_count"));
+        t.setDeployCount(rs.getInt("deploy_count"));
+        t.setFavoriteCount(rs.getInt("favorite_count"));
         t.setCreateTime(rs.getString("create_time"));
         return t;
     }

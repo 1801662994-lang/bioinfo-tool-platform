@@ -12,6 +12,8 @@ public class Tool {
     private String language;
     private String license;
     private int viewCount;
+    private int deployCount;
+    private int favoriteCount;
     private String createTime;
 
     public int getId() { return id; }
@@ -40,6 +42,14 @@ public class Tool {
 
     public int getViewCount() { return viewCount; }
     public void setViewCount(int viewCount) { this.viewCount = viewCount; }
+
+    /** 部署包下载次数 */
+    public int getDeployCount() { return deployCount; }
+    public void setDeployCount(int deployCount) { this.deployCount = deployCount; }
+
+    /** 被收藏次数（由 user_favorite 聚合得到，不落冗余列） */
+    public int getFavoriteCount() { return favoriteCount; }
+    public void setFavoriteCount(int favoriteCount) { this.favoriteCount = favoriteCount; }
 
     public String getCreateTime() { return createTime; }
     public void setCreateTime(String createTime) { this.createTime = createTime; }

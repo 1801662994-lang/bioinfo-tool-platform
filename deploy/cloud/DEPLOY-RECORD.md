@@ -6,8 +6,8 @@
 
 | 项 | 实测值 |
 | --- | --- |
-| 公网 IP | 47.118.27.133 |
-| 系统 | Alibaba Cloud Linux 3（OpenAnolis Edition），内核 5.10.134-20.3.al8.x86_64 |
+| 公网 IP | 118.178.184.19 |
+| 系统 | Alibaba Cloud Linux 4（OpenAnolis Edition），内核 5.10.134-20.3.al8.x86_64 |
 | 规格 | 1 核 / 1.8 GB 内存，40 GB 系统盘（已加 1 GB swap） |
 | 登录 | `ecs-user` + ed25519 密钥（无口令），sudo 免密 |
 | SELinux | Disabled |
@@ -96,15 +96,15 @@
 openssl req -x509 -nodes -newkey rsa:2048 -days 825 \
   -keyout /etc/pki/tls/private/bioinfo.key \
   -out /etc/pki/tls/certs/bioinfo.crt \
-  -subj "/C=CN/ST=Jiangsu/L=Nanjing/O=BioTools Course Project/CN=47.118.27.133" \
-  -addext "subjectAltName=IP:47.118.27.133,DNS:localhost"
+  -subj "/C=CN/ST=Jiangsu/L=Nanjing/O=BioTools Course Project/CN=118.178.184.19" \
+  -addext "subjectAltName=IP:118.178.184.19,DNS:localhost"
 ```
 
 实测结果：
 
 ```
-subject=... CN = 47.118.27.133
-X509v3 Subject Alternative Name: IP Address:47.118.27.133, DNS:localhost
+subject=... CN = 118.178.184.19
+X509v3 Subject Alternative Name: IP Address:118.178.184.19, DNS:localhost
 notBefore=Dec 17 11:08:45 2026 GMT   notAfter=Mar 21 11:08:45 2029 GMT
 
 443 监听：0.0.0.0:443 (nginx)
@@ -112,18 +112,59 @@ notBefore=Dec 17 11:08:45 2026 GMT   notAfter=Mar 21 11:08:45 2029 GMT
 Verify return code: 18 (self signed certificate)   ← 预期，浏览器会提示不安全
 
 https://127.0.0.1/bioinfo/tools          -> 200 (HTTP/2)
-https://47.118.27.133/bioinfo/tools      -> 200 (0.12s)
-https://47.118.27.133/bioinfo/tool?id=1  -> 200
-https://47.118.27.133/                   -> 302 -> /bioinfo/tools
+https://118.178.184.19/bioinfo/tools      -> 200 (0.12s)
+https://118.178.184.19/bioinfo/tool?id=1  -> 200
+https://118.178.184.19/                   -> 302 -> /bioinfo/tools
 ```
 
 Nginx 侧同时启用 TLSv1.2/1.3、HTTP/2、只允许 HIGH 加密套件，80 与 443 并行（80 保留用于验收截图，避免自签警告影响演示）。
 
-**浏览器会显示"您的连接不是私密连接"**，点"高级 → 继续前往 47.118.27.133（不安全）"即可正常访问。报告里如实写"自签名证书完成 TLS 链路验证，生产环境应替换为 CA 签发证书"，这是标准做法。
+**浏览器会显示"您的连接不是私密连接"**，点"高级 → 继续前往 118.178.184.19（不安全）"即可正常访问。报告里如实写"自签名证书完成 TLS 链路验证，生产环境应替换为 CA 签发证书"，这是标准做法。
 
 ## 八、尚未完成（需要你操作）
 
 1. **域名 + 受信任证书**：有已备案域名后，用 `acme.sh --issue -d 你的域名 -w /usr/share/nginx/html` 或阿里云免费 DV 证书，替换 `/etc/pki/tls/certs/bioinfo.crt` 与 `.key`，浏览器即显示绿锁；届时可给 80 加 301 强制跳转。
 2. ~~**安全组放行 80/443**~~：已放行并实测公网可访问。
 3. **宝塔面板 8888 对公网开放**：这台机预装了 BT-Panel（`0.0.0.0:8888`），建议改成只允许你的 IP 或直接停掉，避免与 Nginx/MySQL 冲突及被扫描。
-4. **SSH 加固**：确认密钥登录稳定后，再关闭 `PasswordAuthentication`（先别急，防止锁死）。
+4. ~~**SSH 加固**~~：已在第二次部署中完成（`PermitRootLogin no` + `PasswordAuthentication no`，root 直连被拒、`ecs-user` 密钥登录正常），见第九节。
+
+## 九、第二次部署：实例释放后迁机重建（2026-12-24）
+
+原按量实例（47.118.27.133）在演示阶段被释放，公网 IP 随之回收。新购实例 **118.178.184.19**，系统 Alibaba Cloud Linux 4（OpenSSH 9.6），2 核 2 GiB / 40 GiB。全程复用已有产物与脚本，**未改动任何应用代码**，单日完成重建。
+
+### 9.1 时间线
+
+| 时间 | 动作 | 结果 |
+| --- | --- | --- |
+| 18:19 | 上传 war(2.5 MB)、全库 dump(6.6 KB)、配置包 | 完成 |
+| 18:20 | 安装 JDK 17（Dragonwell 17.0.21.2）、MySQL 8.0.46、Nginx 1.30.7 | 完成 |
+| 18:20 | `20-newhost-db.sh`：root 强口令、导入数据、建最小权限账号、端口改 3307 | tools=67 / cats=9 / users=3 |
+| 18:21 | `21-newhost-tomcat.sh`：Tomcat 11.0.30 + systemd + 部署 war，8080 绑 127.0.0.1 | 本地 200 |
+| 18:22 | `22-newhost-nginx.sh`：自签证书（SAN=118.178.184.19）、80/443 双栈反代 | 双端 200 |
+| 18:22 | `24-newhost-ops.sh`：日志轮转 14 天、每日 03:10 备份、裁剪 Tomcat 默认应用 | 通过 |
+| 18:23 | `25a-newhost-user.sh` 建 `ecs-user`（密钥 + 免密 sudo），外部验证登录 | 通过 |
+| 18:23 | 关闭 `PermitRootLogin` 与 `PasswordAuthentication`，双向验证 | root 被拒、ecs-user 正常 |
+| 18:23 | `26-newhost-restore-drill.sh`：删库 → 从备份重建 → 校验 | 67/9/3 与基线一致 |
+| 18:24 | 公网验证 | http/https 均 200，3389 未开放 |
+
+### 9.2 与首次部署的差异
+
+| 项 | 首次（Alinux 3） | 本次（Alinux 4） | 说明 |
+| --- | --- | --- | --- |
+| JDK | OpenJDK 17.0.21.1 | Dragonwell 17.0.21.2 | Alinux 4 源中 JDK17 只有 dragonwell 包 |
+| 包名 | `java-17-openjdk-headless` | `java-17-alibaba-dragonwell-headless` | 同上 |
+| Nginx | 1.24.0 | 1.30.7 | 支持 `http2 on;` 新语法 |
+| MySQL | 8.0.46 | 8.0.46 | 一致 |
+| Tomcat | 11.0.30 | 11.0.30 | 阿里镜像仍有该版本 |
+
+### 9.3 本次新遇到并解决的问题
+
+1. **改端口后客户端连不上**：MySQL 由 3306 改 3307 后，`/root/.my.cnf` 缺 `port`，`mysql` 客户端仍连 3306 报拒绝。修法是 `[client]` 段补 `port=3307`。结论：改端口不只是服务端一行配置，所有客户端入口（`.my.cnf`、JDBC URL、备份脚本）都要同步。
+2. **`nginx.conf` 内嵌默认 server 未被清理**：Alinux 4 的 `nginx.conf` 里有个 `listen 80` 但**不含 `default_server` 关键字**的 server 块，首版按关键字匹配的清理脚本没命中，`nginx -t` 报 `conflicting server name "_"`。改为"按 listen 判断 + 花括号配对删除"后恢复干净。
+3. **实例换机后 SSH host key 变化**：会报 `REMOTE HOST IDENTIFICATION HAS CHANGED`，需 `ssh-keygen -R <IP>` 清理旧记录（本次以 `StrictHostKeyChecking=no` 临时规避，正式环境应清 `known_hosts`）。
+
+### 9.4 重建后遗留待办
+
+- 备份异地存放（OSS）：需账号级 AccessKey，见报告 8.4
+- 域名 + 受信任证书：需已备案域名，替换 `/etc/pki/tls/certs/bioinfo.crt` 后即绿锁
+

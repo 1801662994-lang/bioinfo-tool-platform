@@ -53,10 +53,29 @@ public class FavoriteServlet extends HttpServlet {
         }
 
         String back = request.getParameter("back");
-        if (back == null || back.isBlank() || back.contains("://") || back.startsWith("//")) {
+        if (!isSafeBack(back, request.getContextPath())) {
             back = request.getContextPath() + "/tools";
         }
         response.sendRedirect(back);
+    }
+
+    /**
+     * 只允许回跳到本站 contextPath 下的普通页面：
+     * 挡掉外站地址、协议相对地址、/WEB-INF/ 与 .jsp 内部资源。
+     */
+    static boolean isSafeBack(String back, String ctx) {
+        if (back == null || back.isBlank()) {
+            return false;
+        }
+        String value = back.trim();
+        if (value.contains("://") || value.startsWith("//")) {
+            return false;
+        }
+        if (!value.startsWith(ctx + "/")) {
+            return false;
+        }
+        String lower = value.toLowerCase();
+        return !lower.contains("/web-inf/") && !lower.contains(".jsp");
     }
 
     static String encode(String text) {

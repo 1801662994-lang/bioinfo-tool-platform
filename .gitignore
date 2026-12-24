@@ -26,3 +26,8 @@ logs/
 # ===== 系统文件 =====
 .DS_Store
 Thumbs.db
+# ===== 从 ECS 回传的备份包（含数据库 dump、db.env 明文口令、TLS 私钥，禁止提交）=====
+deploy/cloud/backup-from-ecs/
+*.sql.gz
+*.tgz
+*.tar.gz

@@ -45,6 +45,9 @@ public class ToolListServlet extends HttpServlet {
         request.setAttribute("keyword", keyword);
         request.setAttribute("favoriteIds", favoriteIds);
         request.setAttribute("totalTools", toolDao.countAll());
+        // 必须在 forward 之前取：forward 之后 getRequestURI() 会变成内部 JSP 路径，
+        // 导致页面上的“收藏后返回地址”指到 /WEB-INF/... 而跳 404。
+        request.setAttribute("currentUrl", buildCurrentUrl(request));
         request.getRequestDispatcher("/WEB-INF/views/list.jsp").forward(request, response);
     }
 
@@ -61,5 +64,12 @@ public class ToolListServlet extends HttpServlet {
 
     static String trim(String text) {
         return text == null ? "" : text.trim();
+    }
+
+    /** 用原始请求拼出可回跳的站内地址（forward 前调用才准确）。 */
+    static String buildCurrentUrl(HttpServletRequest request) {
+        String url = request.getRequestURI();
+        String query = request.getQueryString();
+        return query == null || query.isEmpty() ? url : url + "?" + query;
     }
 }
